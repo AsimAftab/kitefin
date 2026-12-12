@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.git/
+.github/
+.pytest_cache/
+.pytest_tmp/
+.venv/
+.kitefin_data/
+dist/
+build/
+tests/
+*.env

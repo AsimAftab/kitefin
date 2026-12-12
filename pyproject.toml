@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kitefin"
+version = "0.1.0"
+description = "Self-hosted AI-powered autonomous browser automation and structured web extraction library."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+keywords = ["web-agent", "browser-automation", "playwright", "structured-extraction", "ai-agent", "scraping"]
+dependencies = [
+    "pydantic>=2.0.0",
+    "httpx>=0.27.0",
+    "beautifulsoup4>=4.12.0",
+    "lxml>=5.0.0",
+]
+
+[project.optional-dependencies]
+browser = [
+    "playwright>=1.45.0",
+]
+server = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+]
+openai = [
+    "openai>=1.40.0",
+]
+all = [
+    "playwright>=1.45.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "openai>=1.40.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+]
+
+[project.scripts]
+kitefin = "kitefin.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["kitefin*"]
+
+[tool.setuptools.package-data]
+kitefin = ["web/*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

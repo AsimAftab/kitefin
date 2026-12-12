@@ -1,0 +1,75 @@
+name: Kitefin CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: kitefin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test Kitefin (Playwright + API + Playground)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[all,dev]"
+          playwright install chromium --with-deps
+
+      - name: Run pytest suite
+        run: pytest -v
+
+  deploy:
+    name: Build & Deploy to Azure Container Apps
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Build and push container image in ACR
+        env:
+          ACR_NAME: ${{ secrets.ACR_NAME }}
+        run: |
+          az acr build \
+            --registry "$ACR_NAME" \
+            --image "kitefin:${{ github.sha }}" \
+            --image "kitefin:latest" \
+            .
+
+      - name: Deploy updated revision to Azure Container Apps
+        env:
+          ACR_NAME: ${{ secrets.ACR_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+          AZURE_CONTAINER_APP: ${{ secrets.AZURE_CONTAINER_APP }}
+        run: |
+          LOGIN_SERVER=$(az acr show --name "$ACR_NAME" --query loginServer -o tsv)
+          az containerapp update \
+            --name "$AZURE_CONTAINER_APP" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --image "${LOGIN_SERVER}/kitefin:${{ github.sha }}"
+          FQDN=$(az containerapp show \
+            --name "$AZURE_CONTAINER_APP" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --query "properties.configuration.ingress.fqdn" -o tsv)
+          echo "Deployed Kitefin live at https://${FQDN}"

@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kitefin — Autonomous Web Agent Console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div class="ocean-backdrop" aria-hidden="true">
+      <div class="ocean-grid"></div>
+      <div class="ocean-glow ocean-glow-a"></div>
+      <div class="ocean-glow ocean-glow-b"></div>
+    </div>
+
+    <!-- SIGN-IN GATE -->
+    <main id="auth-screen" class="auth-screen hidden">
+      <section class="auth-card">
+        <div class="brand-lockup auth-brand">
+          <div class="sonar-mark">
+            <span class="sonar-ring"></span>
+            <span class="sonar-core"></span>
+          </div>
+          <div>
+            <h1>KITEFIN</h1>
+            <p class="brand-sub">AUTONOMOUS WEB AGENT CONSOLE</p>
+          </div>
+        </div>
+        <p class="auth-copy">
+          Sign in to launch live browser agents, stream real-time viewport frames, and inspect structured JSON extractions.
+        </p>
+        <form id="login-form" class="auth-form">
+          <label class="field">
+            <span>Username</span>
+            <input id="login-username" type="text" autocomplete="username" value="admin" required />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter console password" required />
+          </label>
+          <div id="login-error" class="alert-error hidden"></div>
+          <button id="login-submit" type="submit" class="btn-primary btn-full">
+            <span>Sign In to Console</span>
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <!-- PLAYGROUND WORKSPACE -->
+    <div id="app-shell" class="app-shell hidden">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="brand-lockup">
+            <div class="sonar-mark sonar-sm">
+              <span class="sonar-ring"></span>
+              <span class="sonar-core"></span>
+            </div>
+            <div>
+              <span class="brand-name">KITEFIN</span>
+              <span class="brand-tag">WEB AGENT</span>
+            </div>
+          </div>
+          <div id="engine-badge" class="engine-pill">
+            <span class="dot dot-emerald"></span>
+            <span id="engine-badge-text">Playwright · Ready</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="user-badge" class="user-pill">admin</span>
+          <button id="logout-btn" class="btn-ghost hidden" type="button">Sign out</button>
+        </div>
+      </header>
+
+      <div class="workspace-grid">
+        <!-- LEFT CONTROL DOCK -->
+        <aside class="control-dock">
+          <section class="panel mission-panel">
+            <div class="panel-header">
+              <h2>Mission Input</h2>
+              <span class="mono-muted">POST /v1/automation/run-sse</span>
+            </div>
+
+            <form id="run-form" class="mission-form">
+              <label class="field">
+                <span>Target URL</span>
+                <input
+                  id="url-input"
+                  type="url"
+                  placeholder="https://example.com"
+                  value="https://bmsit.ac.in/placement-new.php"
+                  required
+                />
+              </label>
+
+              <div class="preset-row">
+                <button type="button" class="preset-chip" data-preset="bmsit">BMSIT Placements</button>
+                <button type="button" class="preset-chip" data-preset="books">Books (3 pages)</button>
+                <button type="button" class="preset-chip" data-preset="quotes">Quotes JS SPA</button>
+                <button type="button" class="preset-chip" data-preset="wiki">Wikipedia Python</button>
+              </div>
+
+              <label class="field">
+                <span>Goal / Extraction Prompt</span>
+                <textarea
+                  id="goal-input"
+                  rows="3"
+                  placeholder="Describe what to navigate, click, or extract..."
+                  required
+                >Extract branch-wise placement percentages for 2023, 2024, 2025, and 2026</textarea>
+              </label>
+
+              <div class="profile-toggle-row">
+                <span class="field-label">Browser Runtime</span>
+                <div class="segmented" role="radiogroup" aria-label="Browser Profile">
+                  <button type="button" class="seg-btn active" data-profile="lite">Lite</button>
+                  <button type="button" class="seg-btn" data-profile="stealth">Stealth</button>
+                </div>
+              </div>
+
+              <div class="toggle-grid">
+                <label class="toggle-chip">
+                  <input id="opt-paginate" type="checkbox" />
+                  <span>Auto-Paginate</span>
+                </label>
+                <label class="toggle-chip">
+                  <input id="opt-scroll" type="checkbox" />
+                  <span>Infinite Scroll</span>
+                </label>
+                <label class="toggle-chip">
+                  <input id="opt-follow" type="checkbox" />
+                  <span>Follow Links</span>
+                </label>
+                <label class="toggle-chip">
+                  <input id="opt-robots" type="checkbox" />
+                  <span>Respect robots.txt</span>
+                </label>
+                <label class="toggle-chip">
+                  <input id="opt-sitemap" type="checkbox" />
+                  <span>Use Sitemap</span>
+                </label>
+                <label class="toggle-chip">
+                  <input id="opt-video" type="checkbox" />
+                  <span>Record Video</span>
+                </label>
+              </div>
+
+              <div class="numeric-grid">
+                <label class="field field-compact">
+                  <span>Max Steps</span>
+                  <input id="opt-max-steps" type="number" min="1" max="100" value="10" />
+                </label>
+                <label class="field field-compact">
+                  <span>Max Pages</span>
+                  <input id="opt-max-pages" type="number" min="1" max="50" value="5" />
+                </label>
+                <label class="field field-compact">
+                  <span>Crawl Depth</span>
+                  <input id="opt-crawl-depth" type="number" min="0" max="3" value="1" />
+                </label>
+                <label class="field field-compact">
+                  <span>Delay (s)</span>
+                  <input id="opt-delay" type="number" min="0" max="10" step="0.2" value="0" />
+                </label>
+              </div>
+
+              <details id="schema-drawer" class="schema-drawer">
+                <summary>
+                  <span>Structured Output Schema (JSON)</span>
+                  <span id="schema-status-badge" class="schema-badge">Active</span>
+                </summary>
+                <div class="schema-controls">
+                  <button type="button" class="mini-btn" data-schema="clear">Freeform</button>
+                  <button type="button" class="mini-btn" data-schema="placements">Placements</button>
+                  <button type="button" class="mini-btn" data-schema="products">Catalog</button>
+                  <button type="button" class="mini-btn" data-schema="scholarships">Scholarships</button>
+                </div>
+                <textarea id="schema-input" class="code-area" rows="7" spellcheck="false"></textarea>
+              </details>
+
+              <div id="run-error" class="alert-error hidden"></div>
+
+              <div class="action-bar">
+                <button id="launch-btn" type="submit" class="btn-primary">
+                  <span class="btn-icon">▶</span>
+                  <span>Launch Agent</span>
+                </button>
+                <button id="cancel-btn" type="button" class="btn-danger hidden">Stop Run</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel history-panel">
+            <div class="panel-header">
+              <h2>Recent Runs</h2>
+              <button id="refresh-runs-btn" type="button" class="mini-btn">Refresh</button>
+            </div>
+            <div id="runs-list" class="runs-list">
+              <div class="empty-muted">No runs recorded yet.</div>
+            </div>
+          </section>
+        </aside>
+
+        <!-- RIGHT LIVE STAGE -->
+        <main class="live-stage">
+          <!-- LIVE BROWSER VIEWPORT -->
+          <section class="panel viewport-panel">
+            <div class="browser-chrome">
+              <div class="traffic-lights">
+                <span class="tl tl-red"></span>
+                <span class="tl tl-amber"></span>
+                <span class="tl tl-green"></span>
+              </div>
+              <div class="address-bar">
+                <span id="viewport-lock" class="lock-icon">◉</span>
+                <span id="viewport-url" class="address-url">Awaiting target URL...</span>
+              </div>
+              <div class="viewport-metrics">
+                <span id="status-pill" class="status-pill status-idle">IDLE</span>
+                <span id="step-counter" class="metric-chip">0 steps</span>
+                <span id="elapsed-counter" class="metric-chip">0.0s</span>
+                <button id="toggle-video-btn" type="button" class="mini-btn hidden">Watch Video</button>
+              </div>
+            </div>
+
+            <div class="viewport-stage">
+              <div id="viewport-empty" class="viewport-empty">
+                <div class="radar-illustration">
+                  <div class="radar-sweep"></div>
+                </div>
+                <h3>Live Browser Viewport</h3>
+                <p>Enter any URL and launch Kitefin to watch real Chromium frames and every action stream live.</p>
+              </div>
+              <img id="viewport-frame" class="viewport-frame hidden" alt="Live browser screenshot" />
+              <video id="viewport-video" class="viewport-video hidden" controls playsinline></video>
+              <div id="viewport-scanner" class="viewport-scanner hidden">
+                <div class="scanner-bar"></div>
+                <span id="viewport-live-caption" class="scanner-caption">Navigating browser...</span>
+              </div>
+            </div>
+
+            <div id="filmstrip" class="filmstrip hidden"></div>
+          </section>
+
+          <!-- SPLIT TELEMETRY & OUTPUT -->
+          <div class="bottom-split">
+            <!-- REAL-TIME ACTION LOG -->
+            <section class="panel timeline-panel">
+              <div class="panel-header">
+                <h2>Live Action Feed</h2>
+                <span id="feed-live-indicator" class="mono-muted">SSE Stream</span>
+              </div>
+              <div id="timeline-feed" class="timeline-feed">
+                <div class="empty-muted">Agent steps will stream here in real time.</div>
+              </div>
+            </section>
+
+            <!-- STRUCTURED OUTPUT INSPECTOR -->
+            <section class="panel output-panel">
+              <div class="panel-header">
+                <div class="tab-group" role="tablist">
+                  <button type="button" class="tab-btn active" data-tab="table">Table View</button>
+                  <button type="button" class="tab-btn" data-tab="json">JSON Output</button>
+                </div>
+                <div class="output-actions">
+                  <button id="copy-json-btn" type="button" class="mini-btn" disabled>Copy JSON</button>
+                  <button id="download-json-btn" type="button" class="mini-btn" disabled>.JSON</button>
+                  <button id="download-csv-btn" type="button" class="mini-btn" disabled>.CSV</button>
+                </div>
+              </div>
+              <div id="output-table-view" class="output-body">
+                <div class="empty-muted">Extracted structured results will appear here.</div>
+              </div>
+              <pre id="output-json-view" class="output-body json-code hidden"></pre>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>
