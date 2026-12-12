@@ -18,6 +18,7 @@ from kitefin.exceptions import KitefinError
 logger = logging.getLogger(__name__)
 
 SITEMAP_LINE_RE = re.compile(r"^\s*sitemap:\s*(\S+)", re.IGNORECASE | re.MULTILINE)
+CRAWL_DELAY_RE = re.compile(r"^\s*crawl-delay:\s*([0-9]+(?:\.[0-9]+)?)", re.IGNORECASE | re.MULTILINE)
 
 
 class RobotsDisallowedError(KitefinError):
@@ -46,6 +47,7 @@ class PolitenessConfig(BaseModel):
 class _CachedRobots:
     parser: RobotFileParser
     sitemaps: list[str]
+    crawl_delay_seconds: float | None
     fetched_at: float
 
 
@@ -122,6 +124,8 @@ class DomainPolitenessManager:
                 if not cached.parser.can_fetch(self.config.user_agent_token, url):
                     raise RobotsDisallowedError(url)
                 raw_delay = cached.parser.crawl_delay(self.config.user_agent_token)
+                if raw_delay is None:
+                    raw_delay = cached.crawl_delay_seconds
                 if raw_delay is not None:
                     try:
                         crawl_delay = max(0.0, min(float(raw_delay), 30.0))
@@ -227,6 +231,7 @@ class DomainPolitenessManager:
         parser = RobotFileParser()
         parser.set_url(robots_url)
         sitemaps: list[str] = []
+        parsed_crawl_delay: float | None = None
 
         client_kwargs = {"follow_redirects": True, "timeout": 8.0}
         if self._transport is not None:
@@ -238,12 +243,23 @@ class DomainPolitenessManager:
                 if resp.status_code == 200 and resp.text:
                     parser.parse(resp.text.splitlines())
                     sitemaps = [m.group(1).strip() for m in SITEMAP_LINE_RE.finditer(resp.text)]
+                    delay_match = CRAWL_DELAY_RE.search(resp.text)
+                    if delay_match:
+                        try:
+                            parsed_crawl_delay = float(delay_match.group(1))
+                        except ValueError:
+                            parsed_crawl_delay = None
                 else:
                     parser.allow_all = True
         except Exception as exc:
             logger.debug("robots.txt unavailable for %s (%s); defaulting to allow", origin, exc)
             parser.allow_all = True
 
-        entry = _CachedRobots(parser=parser, sitemaps=sitemaps, fetched_at=now)
+        entry = _CachedRobots(
+            parser=parser,
+            sitemaps=sitemaps,
+            crawl_delay_seconds=parsed_crawl_delay,
+            fetched_at=now,
+        )
         self._robots_cache[origin] = entry
         return entry
